@@ -526,6 +526,7 @@ export function startOnlineGame(room, you) {
 
 	// Fill the engine's own setup form (it reads these fields by id) and start.
 	const players = [...room.players].sort((a, b) => a.seat - b.seat);
+	if (players.length < 2 || players.length > 8) throw new Error('This game has no usable player list.');
 	const count = document.getElementById('playernumber');
 	count.value = String(players.length);
 	count.dispatchEvent(new Event('change', { bubbles: true }));
@@ -670,9 +671,14 @@ function replayStep() {
 		return;
 	}
 	if (!replaySettled() || Date.now() < replay.nextAt) return;
-	queue.push(replay.actions[replay.cursor++]);
+	const last = replay.actions[replay.cursor++];
+	queue.push(last);
 	const upNext = replay.actions[replay.cursor];
-	replay.nextAt = Date.now() + (upNext && upNext.a.id === 'aucbid' ? 300 : 500) / replay.speed; // the bids of an auction follow each other quickly
+	// an auction always lasts at least 5 s (at 1x) on screen, so there is time to read the bids; the bids themselves follow each other quickly
+	if (last.a.id === 'aucopen') replay.aucAt = Date.now();
+	let wait = (upNext && upNext.a.id === 'aucbid' ? 800 : 500) / replay.speed;
+	if (upNext && upNext.a.id === 'aucend') wait = Math.max(wait, replay.aucAt + 5000 / replay.speed - Date.now());
+	replay.nextAt = Date.now() + wait;
 }
 
 export function startReplayGame(data, opts = {}) {
