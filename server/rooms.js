@@ -732,7 +732,9 @@ const err = (conn, message, code) => send(conn, { t: 'error', message, ...(code 
 		const goLine = await db.get("SELECT text FROM game_actions WHERE game_id = ? AND type != 'click' AND text LIKE '% salary for passing GO.' ORDER BY seq LIMIT 1", [row.id]);
 		const paid = goLine && /collected a \$(\d+) salary/.exec(goLine.text);
 		const firstForfeit = await db.get("SELECT created_at FROM game_actions WHERE game_id = ? AND type = 'click' AND text LIKE '%\"id\":\"forfeit\"%' ORDER BY seq LIMIT 1", [row.id]);
-		const clicks = (await q.clicksAfter(row.id, 0)).map((r) => ({ seq: r.seq, ...JSON.parse(r.text) }));
+		// t = when the click was made (ms): the replay waits as long as the players did during an auction
+		const clicks = (await db.all("SELECT seq, text, created_at FROM game_actions WHERE game_id = ? AND type = 'click' ORDER BY seq", [row.id]))
+			.map((r) => ({ seq: r.seq, ...JSON.parse(r.text), t: Date.parse(String(r.created_at).replace(' ', 'T') + 'Z') || 0 }));
 		if (!clicks.length) return null;
 		return {
 			room: {
