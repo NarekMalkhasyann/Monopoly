@@ -50,6 +50,7 @@ export default function LiveAuction() {
 	if (!sq) return null;
 	const me = window.player && window.player[myPlayerIndex()];
 	const cash = me ? me.money : 0;
+	const watching = document.body.classList.contains('spectating'); // replay or spectator: the bids are only shown
 	const started = la.deadlineAt > 0;
 	const leftMs = started ? Math.max(0, la.deadlineAt - now) : 0;
 	const frac = started && la.totalMs ? Math.min(1, leftMs / la.totalMs) : 1;
@@ -78,11 +79,11 @@ export default function LiveAuction() {
 							<div className="la-bar"><i style={{ width: `${frac * 100}%` }} /></div>
 							<div className="la-timer-text"><span>{label}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m14 13-8.5 8.5a2.1 2.1 0 0 1-3-3L11 10" /><path d="m16 16 6-6" /><path d="m8 8 6-6" /><path d="m9 7 8 8" /><path d="m21 11-8-8" /></svg></div>
 						</div>
-						<div className="la-bidlabel">I'M BIDDING…</div>
+						<div className="la-bidlabel">{watching ? 'WATCHING' : "I'M BIDDING…"}</div>
 						<div className="la-buttons">
 							{STEPS.map((step) => {
 								const total = Math.max(la.high, la.pending) + step;
-								return <button key={step} type="button" disabled={!started || total > cash} onClick={() => placeBid(step)}><small>+${step}</small><b>${total}</b></button>;
+								return <button key={step} type="button" disabled={watching || !started || total > cash} onClick={() => placeBid(step)}><small>+${step}</small><b>${total}</b></button>;
 							})}
 						</div>
 						<div className={`la-hint${la.hint ? ' la-warn' : ''}`}><span>{la.hint}</span><b>Your cash ${cash}</b></div>
