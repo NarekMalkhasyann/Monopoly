@@ -674,10 +674,11 @@ function replayStep() {
 	const last = replay.actions[replay.cursor++];
 	queue.push(last);
 	const upNext = replay.actions[replay.cursor];
-	// inside an auction the replay waits as long as the players really did (between 0.6 and 8 s), so there is time to read each bid
-	const auc = (x) => x && /^auc(open|bid|end|sync)$/.test(x.a.id);
-	const real = auc(upNext) && upNext.t && last.t ? Math.max(600, Math.min(8000, upNext.t - last.t)) : 500;
-	replay.nextAt = Date.now() + real / replay.speed;
+	// an auction always lasts at least 5 s (at 1x) on screen, so there is time to read the bids; the bids themselves follow each other quickly
+	if (last.a.id === 'aucopen') replay.aucAt = Date.now();
+	let wait = (upNext && upNext.a.id === 'aucbid' ? 800 : 500) / replay.speed;
+	if (upNext && upNext.a.id === 'aucend') wait = Math.max(wait, replay.aucAt + 5000 / replay.speed - Date.now());
+	replay.nextAt = Date.now() + wait;
 }
 
 export function startReplayGame(data, opts = {}) {
