@@ -74,7 +74,7 @@ const goSalaryByDate = (createdAt) => { const t = String(createdAt || ''); retur
 export function createRooms(db) {
 	// SQL is portable between SQLite and PostgreSQL (see db.js).
 	const q = {
-		insertGame: (ownerId, code) => db.insert("INSERT INTO games (owner_id, mode, status, room_code, seed, rules, created_at, updated_at) VALUES (?, 'online', 'waiting', ?, NULL, ?, ?, ?)", [ownerId, code, RULES_NOW, now(), now()]),
+		insertGame: (ownerId, code) => db.insert("INSERT INTO games (owner_id, mode, status, room_code, link_by_code, seed, rules, created_at, updated_at) VALUES (?, 'online', 'waiting', ?, 1, NULL, ?, ?, ?)", [ownerId, code, RULES_NOW, now(), now()]),
 		codeTaken: (code) => db.get('SELECT 1 AS x FROM games WHERE room_code = ?', [code]),
 		gameByCode: (code) => db.get("SELECT * FROM games WHERE room_code = ? AND mode = 'online'", [code]),
 		gameById: (id) => db.get("SELECT * FROM games WHERE id = ? AND mode = 'online'", [id]),
@@ -208,6 +208,7 @@ const err = (conn, message, code) => send(conn, { t: 'error', message, ...(code 
 		for (let i = 0; i < 50; i++) {
 			let code = '';
 			for (let k = 0; k < 5; k++) code += CODE_CHARS[randomInt(CODE_CHARS.length)];
+			if (/^[0-9]+$/.test(code)) continue; // a code with no letter would look like a game number in /play/...
 			if (!(await q.codeTaken(code))) return code;
 		}
 		throw new Error('no free room code');
@@ -227,7 +228,7 @@ const err = (conn, message, code) => send(conn, { t: 'error', message, ...(code 
 		const job = (async () => {
 			const room = {
 				id: row.id, code: row.room_code, hostId: row.owner_id, status: row.status, seed: row.seed,
-				isPrivate: !!row.is_private, pwHash: row.room_password || null,
+				isPrivate: !!row.is_private, byCode: !!row.link_by_code, pwHash: row.room_password || null,
 				rules: row.rules || 1,
 				goSalary: goSalaryByDate(row.created_at), // (corrected below from the game's own log when it has a GO line)
 				seq: await q.lastSeq(row.id), turnCount: row.turn_count || 0, writes: Promise.resolve(),
@@ -257,7 +258,7 @@ const err = (conn, message, code) => send(conn, { t: 'error', message, ...(code 
 	// ---- what clients may see -------------------------------------------------
 	function publicRoom(room) {
 		return {
-			id: room.id, code: room.code, status: room.status, hostId: room.hostId, forfeitAfterMs: FORFEIT_AFTER_MS(),
+			id: room.id, code: room.code, byCode: !!room.byCode, status: room.status, hostId: room.hostId, forfeitAfterMs: FORFEIT_AFTER_MS(),
 			isPrivate: !!room.isPrivate, watching: room.watchers ? new Set([...room.watchers].map((w) => w.user.id)).size : 0, // people, not tabs
 			goSalary: room.goSalary, forfeitToBank: room.forfeitToBank !== false, rules: room.rules || 1,
 			seed: room.status === 'active' ? room.seed : null,
@@ -295,7 +296,7 @@ const err = (conn, message, code) => send(conn, { t: 'error', message, ...(code 
 			const room = await roomById(id);
 			if (!room || room.status !== 'waiting' || room.members.size === 0 || room.members.has(userId)) continue; // not the rooms you are already in (on any device)
 			const host = room.members.get(room.hostId);
-			out.push({ id: room.id, code: room.code, isPrivate: !!room.isPrivate, host: host ? host.name : '?', players: room.members.size, max: MAX_PLAYERS,
+			out.push({ id: room.id, code: room.code, byCode: !!room.byCode, isPrivate: !!room.isPrivate, host: host ? host.name : '?', players: room.members.size, max: MAX_PLAYERS,
 				colors: [...room.members.values()].sort((a, b) => a.seat - b.seat).map((m) => m.color) });
 		}
 		return out;
@@ -736,7 +737,7 @@ const err = (conn, message, code) => send(conn, { t: 'error', message, ...(code 
 		if (!clicks.length) return null;
 		return {
 			room: {
-				id: row.id, status: 'active', hostId: null, seed: row.seed, rules: row.rules || 1,
+				id: row.id, code: row.room_code, byCode: !!row.link_by_code, status: 'active', hostId: null, seed: row.seed, rules: row.rules || 1,
 				goSalary: paid ? Number(paid[1]) : goSalaryByDate(row.created_at),
 				forfeitToBank: !(firstForfeit && String(firstForfeit.created_at) < FORFEIT_TO_BANK_FROM),
 				// every player of the game, also one whose account was deleted since (user_id is empty then): the clicks name seats
@@ -789,7 +790,7 @@ const err = (conn, message, code) => send(conn, { t: 'error', message, ...(code 
 					awayMs: m.sessions.size === 0 && m.offlineSince ? Date.now() - m.offlineSince : 0,
 				}));
 				if (!players.some((p) => p.online)) continue;
-				out.push({ id: room.id, code: room.code, isPrivate: !!room.isPrivate, moves: room.seq, turns: room.turnCount || 0, idleMs: room.lastClickAt ? Date.now() - room.lastClickAt : null, players });
+				out.push({ id: room.id, code: room.code, byCode: !!room.byCode, isPrivate: !!room.isPrivate, moves: room.seq, turns: room.turnCount || 0, idleMs: room.lastClickAt ? Date.now() - room.lastClickAt : null, players });
 			}
 			return out.sort((a, b) => a.id - b.id);
 		},

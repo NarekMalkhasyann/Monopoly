@@ -6,6 +6,7 @@ import { send } from '../online.js';
 import { navigate } from '../router.jsx';
 import { useOnline } from '../online.js';
 import { Modal } from './GameDetails.jsx';
+import { gameRef } from './format.js';
 import { soundOn, setSoundOn, subscribeSound } from '../sound.js';
 
 // Speaker button: sound effects on / off (remembered in this browser).
@@ -101,7 +102,7 @@ export default function GameBar() {
 					<h3 className="modal-title">Game abandoned</h3>
 					<p className="muted">This game was ended without a winner. It stays in your History.</p>
 					<div className="modal-actions">
-						<button className="btn-primary" onClick={() => { window.location.assign(`/history/${room.id}`); }}>Open History</button>
+						<button className="btn-primary" onClick={() => { window.location.assign(`/history/${gameRef(room)}`); }}>Open History</button>
 					</div>
 				</div>
 			</div>

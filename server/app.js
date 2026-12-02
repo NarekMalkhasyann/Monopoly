@@ -84,7 +84,7 @@ export function createApp(db, { secret, staticDir } = {}) {
 	promoteConfigured().catch((e) => console.error('ADMIN_EMAILS failed:', e.message));
 
 	const gameSummary = async (g) => ({
-		id: g.id, mode: g.mode, status: g.status, edition: g.edition, room_code: g.room_code, owner_id: g.owner_id,
+		id: g.id, mode: g.mode, status: g.status, edition: g.edition, room_code: g.room_code, by_code: !!g.link_by_code, owner_id: g.owner_id,
 		rules: g.mode === 'online' ? (g.rules || 1) : 2, winner_name: g.winner_name, turn_count: g.turn_count,
 		created_at: g.created_at, updated_at: g.updated_at, finished_at: g.finished_at,
 		players: (await q.players(g.id)).map((p) => ({ ...p, is_ai: !!p.is_ai })),
@@ -276,8 +276,15 @@ export function createApp(db, { secret, staticDir } = {}) {
 
 	async function route(req, res, url) {
 		const { method } = req;
-		const path = url.pathname;
+		let path = url.pathname;
 		let m;
+
+		// /api/games/VALKF/... (a room code, not a number) means the game with that code
+		if ((m = /^\/api\/games\/([A-Za-z0-9]*[A-Za-z][A-Za-z0-9]*)(\/.*)?$/.exec(path)) && !['live'].includes(m[1])) {
+			const g = await db.get("SELECT id FROM games WHERE room_code = ? AND mode = 'online'", [m[1].toUpperCase()]);
+			if (!g) throw new HttpError(404, 'Game not found');
+			path = `/api/games/${g.id}${m[2] || ''}`;
+		}
 
 		if (method === 'POST' && path === '/api/auth/register') {
 			const b = await readJson(req);
@@ -353,7 +360,7 @@ export function createApp(db, { secret, staticDir } = {}) {
 			const user = await authUser(req);
 			if (user.role !== 'admin' && !(await liveEnabled())) throw new HttpError(403, 'Live games are switched off');
 			const games = rooms.live().map((g) => ({
-				id: g.id, isPrivate: g.isPrivate, moves: g.moves, turns: g.turns, idleMs: g.idleMs,
+				id: g.id, byCode: g.byCode, code: g.byCode && (!g.isPrivate || g.players.some((p) => p.userId === user.id)) ? g.code : undefined, isPrivate: g.isPrivate, moves: g.moves, turns: g.turns, idleMs: g.idleMs,
 				mine: g.players.some((p) => p.userId === user.id),
 				players: g.players.map((p) => ({ seat: p.seat, name: p.name, color: p.color, online: p.online, awayMs: p.awayMs })),
 			}));
@@ -388,7 +395,7 @@ export function createApp(db, { secret, staticDir } = {}) {
 				const owner = user.role === 'admin' ? (await addOwners([{ owner_id: g.owner_id }]))[0].owner : undefined;
 				if (spectator) { // only what the board needs: no user ids, no owner, no snapshot
 					const sum = await gameSummary(g);
-					return [200, { game: { id: sum.id, mode: sum.mode, status: sum.status, rules: sum.rules, turn_count: sum.turn_count, winner_name: sum.winner_name, created_at: sum.created_at, finished_at: sum.finished_at, players: sum.players.map((p) => ({ seat: p.seat, name: p.name, color: p.color, is_ai: p.is_ai, final_money: p.final_money, final_rank: p.final_rank })), you: null, events: cleanLog(await q.actions(g.id)).filter((e) => e.seq > (Number(url.searchParams.get('after')) || 0)) } }];
+					return [200, { game: { id: sum.id, by_code: sum.by_code, room_code: sum.by_code ? sum.room_code : undefined, mode: sum.mode, status: sum.status, rules: sum.rules, turn_count: sum.turn_count, winner_name: sum.winner_name, created_at: sum.created_at, finished_at: sum.finished_at, players: sum.players.map((p) => ({ seat: p.seat, name: p.name, color: p.color, is_ai: p.is_ai, final_money: p.final_money, final_rank: p.final_rank })), you: null, events: cleanLog(await q.actions(g.id)).filter((e) => e.seq > (Number(url.searchParams.get('after')) || 0)) } }];
 				}
 				return [200, { game: { ...await gameSummary(g), owner, you: seat ? seat.seat : null, snapshot: g.snapshot ? JSON.parse(g.snapshot) : null, events: cleanLog(await q.actions(g.id)).filter((e) => e.seq > (Number(url.searchParams.get('after')) || 0)) } }]; // ?after=N: only the lines after N (the admin's live board)
 			}

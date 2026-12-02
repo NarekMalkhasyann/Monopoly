@@ -5,6 +5,7 @@ import { watchGame, joinById, leaveRoom, useOnline } from '../online.js';
 import { startOnlineGame } from '../onlineGame.js';
 import { startLoading, setLoading, finishLoading } from '../loading.js';
 import { navigate } from '../router.jsx';
+import { gameRef } from './format.js';
 import Shell from './Shell.jsx';
 import Lobby from './Lobby.jsx';
 
@@ -18,7 +19,9 @@ export default function GamePage({ id, user, live, onLive, spectate }) {
 	const [game, setGame] = useState(null);
 	const [error, setError] = useState('');
 	const online = useOnline();
-	const room = online.room && String(online.room.id) === String(id) ? online.room : null;
+	const [gid, setGid] = useState(null); // the game's number (the address may hold its room code instead)
+	const isThis = (r) => !!r && (String(r.id) === String(id) || String(r.id) === String(gid) || (r.byCode && String(r.code) === String(id).toUpperCase()));
+	const room = isThis(online.room) ? online.room : null;
 	const resumed = useRef(false);
 
 	// removed by the host: back to the Play page (it shows why)
@@ -35,11 +38,14 @@ export default function GamePage({ id, user, live, onLive, spectate }) {
 		api('GET', `/games/${id}`).then(({ game: g }) => {
 			if (stale) return;
 			if (spectate && g.status === 'finished') { setError('This game has already finished.'); return; }
+			const ref = gameRef(g); // new online games live at /play/CODE, older ones at /play/NUMBER
+			if (String(id) !== String(ref)) { navigate(`/${spectate ? 'live' : 'play'}/${ref}`, { replace: true }); return; }
+			setGid(g.id);
 			if (g.status === 'finished' || g.status === 'abandoned') { navigate(`/history/${id}`, { replace: true }); return; }
 			setGame(g);
 			if (g.mode === 'local' || g.status === 'active') { startLoading('Loading your game', g.mode === 'online' ? 'Connecting to the room…' : 'Fetching your game…'); setLoading(0.05); }
 			if (g.mode === 'online') {
-				(spectate ? watchGame(id) : joinById(id)).catch((e) => setError(e.message));
+				(spectate ? watchGame(g.id) : joinById(g.id)).catch((e) => setError(e.message));
 			} else if (!g.snapshot) {
 				setError('This game has no saved position yet.');
 			} else {

@@ -3,6 +3,7 @@ import { api } from '../api.js';
 import { subscribeGameEnd } from '../session.js';
 import { Modal } from './GameDetails.jsx';
 import Recap from './Recap.jsx';
+import { gameRef } from './format.js';
 
 // Shown over the board when a game ends (for every player of an online game and for the people watching it): waits until the server has the finished
 // game and its log, then shows the recap. Going on to the replay or the menu reloads the page, which gives the next game a clean engine.
@@ -27,7 +28,7 @@ export default function RecapOverlay({ spectating = false }) {
 	return (
 		<Modal wide onClose={() => setShown(false)}>
 			<h3 className="modal-title">Game over</h3>
-			<Recap game={game} onReplay={spectating ? undefined : () => go(`/replay/${game.id}`)} onClose={() => go(spectating ? '/live' : '/play')} closeLabel={spectating ? 'Back to Live games' : 'Back to menu'} />
+			<Recap game={game} onReplay={spectating ? undefined : () => go(`/replay/${gameRef(game)}`)} onClose={() => go(spectating ? '/live' : '/play')} closeLabel={spectating ? 'Back to Live games' : 'Back to menu'} />
 			<p className="rc-keep"><button className="link-btn" onClick={() => setShown(false)}>Look at the board</button></p>
 		</Modal>
 	);

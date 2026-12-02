@@ -43,6 +43,7 @@ const tables = (pg) => {
 			room_code TEXT,                              -- online games: 5-letter join code
 			seed ${big},                                 -- online games: seed of the shared random numbers
 			is_private INTEGER NOT NULL DEFAULT 0,       -- online lobby: 1 = not in the open-rooms list, needs the password
+			link_by_code INTEGER NOT NULL DEFAULT 0,     -- 1 = the game's address is /play/CODE (new online games); 0 = /play/ID (older games)
 			room_password TEXT,                          -- scrypt hash of that password (never the password itself)
 			rules INTEGER NOT NULL DEFAULT 1,            -- online: rule set the game is played with (1 = original, 2 = lower house rents); old games keep 1
 			created_at TEXT NOT NULL,
@@ -95,6 +96,7 @@ async function openSqlite(file) {
 		if (!has('games', 'room_code')) raw.exec('ALTER TABLE games ADD COLUMN room_code TEXT');
 		if (!has('games', 'seed')) raw.exec('ALTER TABLE games ADD COLUMN seed INTEGER');
 		if (!has('games', 'is_private')) raw.exec('ALTER TABLE games ADD COLUMN is_private INTEGER NOT NULL DEFAULT 0');
+		if (!has('games', 'link_by_code')) raw.exec('ALTER TABLE games ADD COLUMN link_by_code INTEGER NOT NULL DEFAULT 0');
 		if (!has('games', 'room_password')) raw.exec('ALTER TABLE games ADD COLUMN room_password TEXT');
 		if (!has('games', 'rules')) raw.exec('ALTER TABLE games ADD COLUMN rules INTEGER NOT NULL DEFAULT 1');
 		if (!has('game_players', 'user_id')) raw.exec('ALTER TABLE game_players ADD COLUMN user_id INTEGER');
@@ -158,6 +160,7 @@ async function openPostgres(url) {
 	for (const sql of tables(true)) await pool.query(sql);
 	// databases made before public / private rooms
 	await pool.query('ALTER TABLE games ADD COLUMN IF NOT EXISTS is_private INTEGER NOT NULL DEFAULT 0');
+	await pool.query('ALTER TABLE games ADD COLUMN IF NOT EXISTS link_by_code INTEGER NOT NULL DEFAULT 0');
 	await pool.query('ALTER TABLE games ADD COLUMN IF NOT EXISTS room_password TEXT');
 	await pool.query('ALTER TABLE games ADD COLUMN IF NOT EXISTS rules INTEGER NOT NULL DEFAULT 1');
 	await pool.query('ALTER TABLE game_players ADD COLUMN IF NOT EXISTS hidden INTEGER NOT NULL DEFAULT 0');

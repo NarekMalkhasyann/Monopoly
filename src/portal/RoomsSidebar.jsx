@@ -3,6 +3,7 @@ import { api } from '../api.js';
 import { watchRooms, clearError } from '../online.js';
 import { navigate } from '../router.jsx';
 import Lock from './Lock.jsx';
+import { gameRef } from './format.js';
 
 // Online rooms that are still waiting for players. An open lock = anybody can join; a closed lock = private,
 // the Join button asks for the password. Started games are not listed. The server says when the list may have
@@ -29,7 +30,7 @@ export default function RoomsSidebar({ excludeId, onJoin }) {
 		setBusy(r.id); setFail((f) => ({ ...f, [r.id]: '' }));
 		try {
 			const room = await onJoin(r.code, password);
-			navigate(`/play/${room.id}`);
+			navigate(`/play/${gameRef(room)}`);
 		} catch (e) {
 			setFail((f) => ({ ...f, [r.id]: e.message }));
 			if (e.code === 'password') setPw('');

@@ -4,6 +4,7 @@ import { startReplayGame } from '../onlineGame.js';
 import { startLoading, setLoading, finishLoading } from '../loading.js';
 import { navigate } from '../router.jsx';
 import Shell from './Shell.jsx';
+import { gameRef } from './format.js';
 
 // /replay/:id - a finished online game played again on the real board (read only, like watching a live game).
 // The moves come from the server; ?at=N&speed=S&play=0|1 are set when the page is loaded again to go back in time.
@@ -17,6 +18,8 @@ export default function ReplayPage({ id, user, live, onLive, search }) {
 		startLoading('Loading the replay', 'Fetching the moves…'); setLoading(0.1);
 		api('GET', `/games/${id}/replay`).then((d) => {
 			if (stale) return;
+			const ref = gameRef(d.room); // new online games live at /replay/CODE, older ones at /replay/NUMBER
+			if (String(id) !== String(ref)) { finishLoading(0); navigate(`/replay/${ref}${window.location.search}`, { replace: true }); return; }
 			setData(d); setLoading(0.25, 'Setting up the board'); onLive(true);
 		}).catch((e) => { // no saved moves (an older game): the step-by-step replay from the log
 			if (stale) return;
@@ -34,6 +37,7 @@ export default function ReplayPage({ id, user, live, onLive, search }) {
 				at: Number(search.get('at')) || 0,
 				speed: [1, 2, 4].includes(Number(search.get('speed'))) ? Number(search.get('speed')) : 1,
 				play: search.get('play') !== '0',
+				key: /^\d+$/.test(id) ? id : id.toUpperCase(),
 			});
 		} catch (e) {
 			// no usable player list: show the old log replay instead of a broken board
