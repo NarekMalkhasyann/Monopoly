@@ -27,10 +27,11 @@ import JoinPage from './portal/JoinPage.jsx';
 import NotFound from './portal/NotFound.jsx';
 import { api, getToken, setToken } from './api.js';
 import { getRunningKey } from './session.js';
+import Tutorial from './tutorial/Tutorial.jsx';
 import { useLocation, matchRoute, navigate, gameKey } from './router.jsx';
 import './portal/portal.css';
 
-const TITLES = { home: 'Play', history: 'History', live: 'Live games', historyDetail: 'History', historyReplay: 'History', replay: 'Replay', admin: 'Admin', adminUsers: 'Admin', adminUser: 'Admin', adminGames: 'Admin', adminLive: 'Admin', adminRequests: 'Admin', join: 'Join a game', notfound: 'Not found' };
+const TITLES = { tutorial: 'Tutorial', home: 'Play', history: 'History', live: 'Live games', historyDetail: 'History', historyReplay: 'History', replay: 'Replay', admin: 'Admin', adminUsers: 'Admin', adminUser: 'Admin', adminGames: 'Admin', adminLive: 'Admin', adminRequests: 'Admin', join: 'Join a game', notfound: 'Not found' };
 
 // Every page has its own address (see router.jsx):
 //   /login  /register  /play  /play/local  /play/:id  /join/:code  /history  /history/:id
@@ -81,7 +82,7 @@ export default function App() {
 
 	// The game already running on this page (e.g. a new local game just got its number: /play/local -> /play/12)
 	const running = getRunningKey();
-	const showGame = !!user && (route.name === 'local' && user.role !== 'not-approved' || ((route.name === 'game' || route.name === 'watch' || route.name === 'replay') && (gameLive || running === route.params.id)));
+	const showGame = !!user && (route.name === 'local' && user.role !== 'not-approved' || route.name === 'tutorial' || ((route.name === 'game' || route.name === 'watch' || route.name === 'replay') && (gameLive || running === route.params.id)));
 	useEffect(() => { document.body.classList.toggle('in-game', showGame); }, [showGame]); // the board keeps its lighter grey; the portal pages are darker
 
 	// An online game is about to start on this page: until it does, the side panel must not show its placeholder names and $1500s.
@@ -135,7 +136,8 @@ export default function App() {
 				<TradePanel />
 				<LiveAuction />
 				<Dice3D active={showGame} />
-				{showGame && <TurnTimer />}
+				{showGame && route.name !== 'tutorial' && <TurnTimer />}
+				{showGame && route.name === 'tutorial' && <Tutorial />}
 				{showGame && (route.name === 'replay' ? <ReplayBar id={route.params.id} /> : <GameBar />)}
 				{showGame && route.name !== 'replay' && <RecapOverlay spectating={route.name === 'watch'} />}
 			</div>

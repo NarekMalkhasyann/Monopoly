@@ -1,0 +1,26 @@
+/* Tutorial overlay. Blockers sit under the engine pop-ups (z 17-20) so their OK buttons keep working; the card sits above them. */
+.tut-block { position: fixed; z-index: 15; background: rgba(0, 0, 0, 0.45); }
+.tut-ring { position: fixed; z-index: 15; border: 3px solid #acfa00; border-radius: 10px; box-shadow: 0 0 0 4px rgba(172, 250, 0, 0.25); pointer-events: none; transition: all 0.25s ease; }
+.tut-card {
+	position: fixed; z-index: 4000; left: 16px; bottom: calc(var(--game-bar-h, 56px) + 8px);
+	width: min(380px, calc(100vw - 32px)); box-sizing: border-box; padding: 14px 16px;
+	background: #272727; color: #fff; border: 1px solid #acfa00; border-radius: 14px;
+	font: 14px/1.5 Montserrat, 'Noto Sans Armenian', Arial, sans-serif; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+}
+.tut[lang='hy'] .tut-card { font-family: 'Noto Sans Armenian', Montserrat, Arial, sans-serif; }
+.tut-card h3 { margin: 6px 0 4px; font-size: 17px; }
+.tut-card p { margin: 0 0 12px; color: #e6e6e6; }
+.tut-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.tut-lesson { font-size: 12px; color: #acfa00; font-weight: 600; min-width: 0; }
+.tut-lang { display: inline-flex; border: 1px solid rgba(217, 217, 217, 0.4); border-radius: 8px; overflow: hidden; flex: none; }
+.tut-lang button { background: transparent; color: #d9d9d9; border: 0; padding: 4px 10px; font: 700 12px 'Noto Sans Armenian', Montserrat, Arial, sans-serif; cursor: pointer; }
+.tut-lang button.on { background: #acfa00; color: #272727; }
+.tut-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.tut-skip { background: transparent; border: 0; color: #d9d9d9; text-decoration: underline; cursor: pointer; font: inherit; padding: 4px 0; }
+.tut-next { background: #acfa00; color: #272727; border: 0; border-radius: 8px; padding: 8px 20px; font: 700 14px inherit; font-family: inherit; cursor: pointer; }
+.tut-hint { font-size: 12px; color: #acfa00; }
+body.tutorial #setup { display: none !important; }
+.tut-br { left: auto; right: 16px; }
+.tut-tl { bottom: auto; top: 70px; }
+.tut-tr { left: auto; right: 16px; bottom: auto; top: 70px; }
+@media (max-width: 600px) { .tut-card, .tut-br, .tut-tr { left: 8px; right: auto; width: calc(100vw - 16px); padding: 10px 12px; } .tut-card p { margin-bottom: 8px; } }

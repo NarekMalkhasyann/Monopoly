@@ -4,6 +4,7 @@
 //   /login, /register
 //   /play              home: start a game, continue, join with a code
 //   /play/local        a new game on this device
+//   /play/tutorial     the practice game with the lessons (never saved)
 //   /play/:id          a saved game: resumes a local game, or opens the online lobby / game
 //   /join/:code        join an online room by its code, then goes to /play/:id
 //   /admin             admin panel (administrators only): /admin/users, /admin/users/:id, /admin/games
@@ -38,6 +39,7 @@ const ROUTES = [
 	[/^\/play\/?$/, 'home'],
 	[/^\/play\/online\/?$/, 'home'],
 	[/^\/play\/local\/?$/, 'local'],
+	[/^\/play\/tutorial\/?$/, 'tutorial'],
 	[/^\/play\/(\d+)\/?$/, 'game', ['id']],
 	[/^\/join\/([A-Za-z0-9]{3,10})\/?$/, 'join', ['code']],
 	[/^\/admin\/?$/, 'admin'],
@@ -69,6 +71,7 @@ export function matchRoute(location) {
 export function gameKey(location) {
 	const r = matchRoute(location);
 	if (r.name === 'local') return 'local';
+	if (r.name === 'tutorial') return 'tutorial';
 	if (r.name === 'game' || r.name === 'watch' || r.name === 'replay') return r.params.id;
 	return null;
 }

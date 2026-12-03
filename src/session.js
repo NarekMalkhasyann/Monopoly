@@ -31,6 +31,7 @@ let ended = false;
 let chain = Promise.resolve();
 let status = 'idle';      // idle | saving | saved | offline
 let online = null;        // set for online games: { isHost, meName, seats, roomId, send }
+let tutorial = false;     // the practice game of /play/tutorial: nothing is saved
 let runningKey = null;    // which game this page load is playing ('local', or a game id)
 const listeners = new Set();
 
@@ -40,6 +41,7 @@ function setStatus(s) {
 }
 // The engine keeps its state in page-wide variables, so a page load can only play one
 // game. App.jsx reloads the page when the URL moves to a different game.
+export const setTutorialMode = (on) => { tutorial = on; };
 export const getRunningKey = () => runningKey;
 export const setRunningKey = (key) => { runningKey = key; };
 
@@ -177,7 +179,7 @@ function finish(winner) {
 
 // ---- hooks the engine calls ---------------------------------------------
 win.onTurnStart = () => {
-	if (ended) return;
+	if (ended || tutorial) return;
 	turnNo += 1;
 	if (!runningKey) runningKey = gameKey(window.location.pathname + window.location.search);
 	if (online) {
@@ -189,11 +191,13 @@ win.onTurnStart = () => {
 	checkpoint(takeSnapshot());
 };
 win.onGameEvent = (text) => {
+	if (tutorial) return;
 	if (online && online.logged > 0) { online.logged -= 1; return; } // replaying a game the server already has the log of
 	events.push({ type: 'alert', turn: turnNo, text: String(text).slice(0, 500) });
 };
 win.onPlayerEliminated = (name) => { eliminated.push(name); };
 win.onGameEnd = (winner) => {
+	if (tutorial) return;
 	ended = true;
 	setTimeout(() => endListeners.forEach((fn) => fn({ id: gameId, winner })), 1500); // lets the winner message and the saving start first
 	if (online) {
