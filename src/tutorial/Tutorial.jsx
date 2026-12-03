@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { navigate } from '../router.jsx';
+import { refreshFeatures, getFeatures } from '../features.js';
 import { setTutorialMode, setRunningKey } from '../session.js';
 import { startPractice, forceDice, give } from './engine.js';
 import { STEPS, LESSONS, vars } from './lessons.js';
@@ -17,7 +18,7 @@ const UI = {
 
 // The lessons card + a spotlight on the part of the screen the current step is about.
 // The practice game itself is the normal engine (2 players, you against the computer); nothing is saved.
-export default function Tutorial() {
+export default function Tutorial({ isAdmin = false }) {
 	const [lang, setLang] = useState(read(LANG_KEY, 'en') === 'hy' ? 'hy' : 'en');
 	const [i, setI] = useState(0);
 	const [rect, setRect] = useState(null);
@@ -29,16 +30,24 @@ export default function Tutorial() {
 	const step = STEPS[i];
 	const t = UI[lang];
 
-	// start the practice game once
+	// start the practice game once (unless an admin switched the tutorial off for players)
 	useEffect(() => {
+		let gone = false;
+		refreshFeatures().then(() => {
+			if (gone) return;
+			if (!getFeatures().tutorial && !isAdmin) { navigate('/play'); return; }
+			begin();
+		});
+		return () => { gone = true; document.body.classList.remove('tutorial'); };
+	}, []);
+	function begin() {
 		setTutorialMode(true);
 		setRunningKey('tutorial'); // leaving this page reloads it, which gives the next game a clean engine
 		startPractice();
 		ready.current = true;
 		tick((n) => n + 1);
 		document.body.classList.add('tutorial');
-		return () => document.body.classList.remove('tutorial');
-	}, []);
+	}
 
 	// what a step needs when it starts
 	useEffect(() => {
