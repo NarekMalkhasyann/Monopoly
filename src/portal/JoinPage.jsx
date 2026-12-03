@@ -3,6 +3,7 @@ import { joinByCode, clearError } from '../online.js';
 import { navigate } from '../router.jsx';
 import Shell from './Shell.jsx';
 import { Padlock } from './NoAccess.jsx';
+import { gameRef } from './format.js';
 
 const NoAccessCard = () => (
 	<div className="card noaccess">
@@ -24,7 +25,7 @@ export default function JoinPage({ code, user }) {
 	const attempt = (pw) => {
 		setBusy(true); setError('');
 		return joinByCode(code, pw)
-			.then((room) => navigate(`/play/${room.id}`, { replace: true }))
+			.then((room) => navigate(`/play/${gameRef(room)}`, { replace: true }))
 			.catch((e) => {
 				if (e.code === 'password') { setNeedPassword(true); setError(pw ? e.message : ''); } else { setNeedPassword(false); setError(e.message); }
 				if (e.code === 'locked') setNeedPassword(true);

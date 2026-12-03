@@ -54,7 +54,7 @@ export function trackOnline(config) {
 	eliminated = [];
 	events = [];
 	ended = false;
-	runningKey = String(config.roomId);
+	runningKey = String(config.key ?? config.roomId);
 }
 
 // The end of a game (only one player left): the screen shows the recap. fn({ id, winner })

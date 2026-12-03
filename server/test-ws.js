@@ -121,6 +121,11 @@ for (const t of [tA, tB]) {
 	assert.equal(g.total, 1); assert.equal(g.games[0].mode, 'online'); assert.equal(g.games[0].room_code, code);
 }
 const gd = (await call('GET', `/api/games/${j.room.id}`, null, tB)).body.game;
+// a new online game is also reachable by its room code (any capitals); it says so, and the code holds a letter
+assert.equal(gd.by_code, true); assert.match(code, /[A-Z]/);
+const byCode = await call('GET', `/api/games/${code.toLowerCase()}`, null, tB);
+assert.equal(byCode.status, 200); assert.equal(byCode.body.game.id, j.room.id);
+assert.equal((await call('GET', '/api/games/ZZZZZ', null, tB)).status, 404);
 assert.equal(gd.you, 2); assert.deepEqual(gd.events.map((e) => e.text), ['Anna rolled 7.']);
 // an outsider may only watch (no seat) a public active game, and only while Live games is on
 const outsider = await call('GET', `/api/games/${j.room.id}`, null, tC);

@@ -4,6 +4,7 @@ import { navigate } from '../router.jsx';
 import { fmtDate } from './format.js';
 import PlayerDots from './PlayerDots.jsx';
 import { Modal, Details } from './GameDetails.jsx';
+import { gameRef } from './format.js';
 import { AdvancedToggle, AdvancedPanel, NO_ADVANCED, countAdvanced, applyAdvanced, useDebounced } from './AdvancedFilters.jsx';
 
 const PAGE = 10;
@@ -117,9 +118,9 @@ export default function History({ detailId, replay }) {
 							</span>
 						</div>
 						<div className="row-actions">
-							{g.status === 'active' && <button className="btn-primary btn-sm" onClick={() => navigate(`/play/${g.id}`)}>{g.mode === 'online' ? 'Rejoin' : 'Resume'}</button>}
+							{g.status === 'active' && <button className="btn-primary btn-sm" onClick={() => navigate(`/play/${gameRef(g)}`)}>{g.mode === 'online' ? 'Rejoin' : 'Resume'}</button>}
 							{g.status === 'abandoned' && g.mode === 'online' && <button className="btn-primary btn-sm" onClick={() => resume(g.id)}>Resume</button>}
-							<button className="btn-ghost" onClick={() => navigate(`/history/${g.id}`)}>Details</button>
+							<button className="btn-ghost" onClick={() => navigate(`/history/${gameRef(g)}`)}>Details</button>
 							<button className="btn-ghost danger" onClick={() => setToDelete(g.id)} aria-label={`Delete game ${g.id}`}>Delete</button>
 						</div>
 					</div>

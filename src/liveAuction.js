@@ -52,7 +52,7 @@ export const showHint = (hint) => set(hint ? { hint, pending: 0 } : { hint });
 // The player pressed a bid button: step is how much to add. It is added to the highest bid or, when the player
 // clicks fast and the server has not answered yet, to their own last bid (so the second click is not "too low").
 export function placeBid(step) {
-	if (!state.open) return;
+	if (!state.open || document.body.classList.contains('spectating')) return; // (a replay or a spectator only watches)
 	const amount = Math.max(state.high, state.pending) + step;
 	set({ pending: amount, hint: '' });
 	send({ t: 'auction-bid', n: state.n, amount }).catch(() => {});

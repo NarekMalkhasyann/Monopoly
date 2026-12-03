@@ -39,8 +39,7 @@ const ROUTES = [
 	[/^\/play\/?$/, 'home'],
 	[/^\/play\/online\/?$/, 'home'],
 	[/^\/play\/local\/?$/, 'local'],
-	[/^\/play\/tutorial\/?$/, 'tutorial'],
-	[/^\/play\/(\d+)\/?$/, 'game', ['id']],
+	[/^\/play\/([A-Za-z0-9]+)\/?$/, 'game', ['id']],
 	[/^\/join\/([A-Za-z0-9]{3,10})\/?$/, 'join', ['code']],
 	[/^\/admin\/?$/, 'admin'],
 	[/^\/admin\/users\/?$/, 'adminUsers'],
@@ -49,11 +48,11 @@ const ROUTES = [
 	[/^\/admin\/live\/?$/, 'adminLive'],
 	[/^\/admin\/requests\/?$/, 'adminRequests'],
 	[/^\/live\/?$/, 'live'],
-	[/^\/live\/(\d+)\/?$/, 'watch', ['id']],
+	[/^\/live\/([A-Za-z0-9]+)\/?$/, 'watch', ['id']],
 	[/^\/history\/?$/, 'history'],
-	[/^\/history\/(\d+)\/?$/, 'historyDetail', ['id']],
-	[/^\/history\/(\d+)\/replay\/?$/, 'historyReplay', ['id']],
-	[/^\/replay\/(\d+)\/?$/, 'replay', ['id']],
+	[/^\/history\/([A-Za-z0-9]+)\/?$/, 'historyDetail', ['id']],
+	[/^\/history\/([A-Za-z0-9]+)\/replay\/?$/, 'historyReplay', ['id']],
+	[/^\/replay\/([A-Za-z0-9]+)\/?$/, 'replay', ['id']],
 ];
 
 // "/play/12?x=1" -> { name: 'game', params: { id: '12' }, search: URLSearchParams }
@@ -71,8 +70,7 @@ export function matchRoute(location) {
 export function gameKey(location) {
 	const r = matchRoute(location);
 	if (r.name === 'local') return 'local';
-	if (r.name === 'tutorial') return 'tutorial';
-	if (r.name === 'game' || r.name === 'watch' || r.name === 'replay') return r.params.id;
+	if (r.name === 'game' || r.name === 'watch' || r.name === 'replay') return /^\d+$/.test(r.params.id) ? r.params.id : r.params.id.toUpperCase();
 	return null;
 }
 

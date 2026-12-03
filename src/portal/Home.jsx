@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, peek } from '../api.js';
 import { createRoom, useOnline, clearKicked } from '../online.js';
 import { navigate } from '../router.jsx';
-import { fmtDate } from './format.js';
+import { fmtDate, gameRef } from './format.js';
 import PlayerDots from './PlayerDots.jsx';
 import { NoAccess, Padlock } from './NoAccess.jsx';
 import { useFeatures } from '../features.js';
@@ -36,7 +36,7 @@ export default function Home({ user, blocked = false }) {
 		setError('');
 		try {
 			const room = await createRoom();
-			navigate(`/play/${room.id}`);
+			navigate(`/play/${gameRef(room)}`);
 		} catch (e) {
 			setError(e.message);
 			setBusy(false);
@@ -106,7 +106,7 @@ export default function Home({ user, blocked = false }) {
 							<PlayerDots players={g.players} />
 							<span className="meta">Turn {g.turn_count} · {fmtDate(g.updated_at)}</span>
 						</div>
-						<button className="btn-primary btn-sm" onClick={() => navigate(`/play/${g.id}`)}>{g.mode === 'online' ? 'Rejoin' : 'Resume'}</button>
+						<button className="btn-primary btn-sm" onClick={() => navigate(`/play/${gameRef(g)}`)}>{g.mode === 'online' ? 'Rejoin' : 'Resume'}</button>
 					</div>
 				))}
 			</div>
