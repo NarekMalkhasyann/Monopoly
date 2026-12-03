@@ -4,6 +4,7 @@
 //   /login, /register
 //   /play              home: start a game, continue, join with a code
 //   /play/local        a new game on this device
+//   /play/tutorial     the practice game with the lessons (never saved)
 //   /play/:id          a saved game: resumes a local game, or opens the online lobby / game
 //   /join/:code        join an online room by its code, then goes to /play/:id
 //   /admin             admin panel (administrators only): /admin/users, /admin/users/:id, /admin/games

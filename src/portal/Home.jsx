@@ -5,9 +5,12 @@ import { navigate } from '../router.jsx';
 import { fmtDate, gameRef } from './format.js';
 import PlayerDots from './PlayerDots.jsx';
 import { NoAccess, Padlock } from './NoAccess.jsx';
+import { useFeatures } from '../features.js';
+import { tutorialDone } from '../tutorial/Tutorial.jsx';
 
 export default function Home({ user, blocked = false }) {
 	const locked = user.role === 'not-approved';
+	const features = useFeatures();
 	const [noAccess, setNoAccess] = useState(blocked);
 	const A = peek('/games?status=active&limit=3'), F = peek('/games?status=finished&limit=1'); // seen before: show at once
 	const [active, setActive] = useState(A ? A.games : null);
@@ -53,6 +56,14 @@ export default function Home({ user, blocked = false }) {
 				<div className="stat-card"><h3>Finished</h3><p className="num">{counts.finished}</p></div>
 				<div className="stat-card"><h3>Total games</h3><p className="num">{counts.active + counts.finished}</p></div>
 			</section>
+
+			{!locked && (features.tutorial || user.role === 'admin') && (
+				<section className="card tut-promo">
+					<h3>{tutorialDone() ? 'How to play' : 'New to Monopoly?'}</h3>
+					<p className="muted">A 5-minute practice game against the computer teaches rolling, buying, rent, houses and jail. Nothing is saved. Available in English and Armenian.</p>
+					<button className="btn-primary" onClick={() => navigate('/play/tutorial')}>{tutorialDone() ? 'Replay tutorial' : 'Start tutorial'}</button>
+				</section>
+			)}
 
 			<h2 className="h2-sm">Start a game</h2>
 			{kicked && <p className="notice-kicked" role="alert">{kicked} <button className="link-btn" onClick={clearKicked}>Dismiss</button></p>}

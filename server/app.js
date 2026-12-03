@@ -223,18 +223,21 @@ export function createApp(db, { secret, staticDir } = {}) {
 	const busyOnline = (id) => db.get("SELECT COUNT(*) AS n FROM games g WHERE g.mode = 'online' AND g.status IN ('waiting', 'active') AND (g.owner_id = ? OR g.id IN (SELECT game_id FROM game_players WHERE user_id = ?))", [id, id]);
 
 	// Site switches an admin can change (table settings). Live games is on unless an admin switched it off.
-	const liveEnabled = async () => ((await db.get("SELECT value FROM settings WHERE key = 'liveGames'")) || {}).value !== 'off';
+	const switchOn = async (key) => ((await db.get('SELECT value FROM settings WHERE key = ?', [key])) || {}).value !== 'off';
+	const liveEnabled = () => switchOn('liveGames');
+	const allSwitches = async () => ({ liveGames: await switchOn('liveGames'), tutorial: await switchOn('tutorial') }); // tutorial: the practice lessons
 
 	async function adminRoute(req, method, path, url) {
 		let m;
 		const admin = await requireAdmin(req);
 		if (method === 'GET' && path === '/api/admin/stats') return [200, await adminStats()];
-		if (method === 'GET' && path === '/api/admin/settings') return [200, { liveGames: await liveEnabled() }];
+		if (method === 'GET' && path === '/api/admin/settings') return [200, await allSwitches()];
 		if (method === 'PATCH' && path === '/api/admin/settings') {
 			const b = await readJson(req);
-			if (typeof b.liveGames !== 'boolean') throw new HttpError(400, 'liveGames must be true or false');
-			await db.run("INSERT INTO settings (key, value) VALUES ('liveGames', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", [b.liveGames ? 'on' : 'off']);
-			return [200, { liveGames: b.liveGames }];
+			const keys = ['liveGames', 'tutorial'].filter((k) => b[k] !== undefined);
+			if (!keys.length || keys.some((k) => typeof b[k] !== 'boolean')) throw new HttpError(400, 'liveGames / tutorial must be true or false');
+			for (const k of keys) await db.run('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', [k, b[k] ? 'on' : 'off']);
+			return [200, await allSwitches()];
 		}
 		if (method === 'GET' && path === '/api/admin/live') return [200, { games: rooms.live(), connected: rooms.connections().length }];
 		if (method === 'GET' && path === '/api/admin/users') return [200, await listUsers(url.searchParams)];
@@ -354,7 +357,7 @@ export function createApp(db, { secret, staticDir } = {}) {
 		// "Live games": every running online game. Private rooms are listed (name, players) but cannot be watched.
 		if (method === 'GET' && path === '/api/features') {
 			await authUser(req);
-			return [200, { liveGames: await liveEnabled() }];
+			return [200, await allSwitches()];
 		}
 		if (method === 'GET' && path === '/api/live') {
 			const user = await authUser(req);

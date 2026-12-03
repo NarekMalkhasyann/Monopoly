@@ -198,7 +198,7 @@ function ago(ms) {
 function Live() {
 	const features = useFeatures();
 	const [flipping, setFlipping] = useState(false);
-	const toggleLive = () => { setFlipping(true); api('PATCH', '/admin/settings', { liveGames: !features.liveGames }).then((r) => setFeatures(r)).catch(() => {}).finally(() => setFlipping(false)); };
+	const toggle = (key) => { setFlipping(true); api('PATCH', '/admin/settings', { [key]: !features[key] }).then((r) => setFeatures(r)).catch(() => {}).finally(() => setFlipping(false)); };
 	const [data, setData] = useState(null);
 	const [error, setError] = useState('');
 	const [at, setAt] = useState(Date.now());
@@ -218,7 +218,8 @@ function Live() {
 	const drift = Date.now() - at; // how long ago the numbers were read
 	return (
 		<>
-			<label className="live-switch"><input type="checkbox" checked={features.liveGames} disabled={flipping} onChange={toggleLive} /><span className="live-switch-track" aria-hidden="true" /><span><b>Show "Live games" to players</b><small>{features.liveGames ? 'On: players see the tab and can watch public rooms.' : 'Off: the tab is hidden and watching is blocked. Admins still see everything here.'}</small></span></label>
+			<label className="live-switch"><input type="checkbox" checked={features.liveGames} disabled={flipping} onChange={() => toggle('liveGames')} /><span className="live-switch-track" aria-hidden="true" /><span><b>Show "Live games" to players</b><small>{features.liveGames ? 'On: players see the tab and can watch public rooms.' : 'Off: the tab is hidden and watching is blocked. Admins still see everything here.'}</small></span></label>
+			<label className="live-switch"><input type="checkbox" checked={features.tutorial} disabled={flipping} onChange={() => toggle('tutorial')} /><span className="live-switch-track" aria-hidden="true" /><span><b>Show the tutorial to players</b><small>{features.tutorial ? 'On: players see "Start tutorial" on the Play page and can open the practice lessons.' : 'Off: the card is hidden and /play/tutorial sends players back to Play. Admins can still open it.'}</small></span></label>
 			<p className="muted live-head"><span className="live-dot on" /> Live · {games.length} online game{games.length === 1 ? '' : 's'} · {players} player{players === 1 ? '' : 's'} connected{data ? ` · ${data.connected} connection${data.connected === 1 ? '' : 's'} to the server` : ''}</p>
 			{error && <p className="auth-error">{error}</p>}
 			{!data && !error && <p className="muted">Loading…</p>}
