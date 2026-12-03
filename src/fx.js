@@ -176,9 +176,10 @@ function syncBoard() {
 setInterval(syncBoard, 150);
 
 // ---- cash counting ----
-const counters = new Map(); // element -> { final, shown, raf, written }
+const counters = new Map(); // element -> { final, shown, raf, written, running }
 function countTo(el, st, to) {
 	cancelAnimationFrame(st.raf);
+	st.running = true;
 	const from = st.shown, t0 = performance.now(), d = Math.min(1100, 500 + Math.abs(to - from) * 0.8);
 	el.classList.remove('cnt-up', 'cnt-dn');
 	el.classList.add(to >= from ? 'cnt-up' : 'cnt-dn');
@@ -186,7 +187,7 @@ function countTo(el, st, to) {
 		const k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3);
 		st.shown = Math.round(from + (to - from) * e);
 		st.written = String(st.shown); el.textContent = st.written;
-		if (k < 1) st.raf = requestAnimationFrame(step); else setTimeout(() => el.classList.remove('cnt-up', 'cnt-dn'), 400);
+		if (k < 1) st.raf = requestAnimationFrame(step); else { st.running = false; setTimeout(() => el.classList.remove('cnt-up', 'cnt-dn'), 400); }
 	};
 	st.raf = requestAnimationFrame(step);
 }
@@ -194,18 +195,27 @@ function watchCash() {
 	for (let n = 1; n <= 8; n++) {
 		const el = document.getElementById(`p${n}money`);
 		if (!el || counters.has(el)) continue;
-		const st = { final: parseInt(el.textContent, 10), shown: parseInt(el.textContent, 10), raf: 0, written: '' };
+		const st = { final: parseInt(el.textContent, 10), shown: parseInt(el.textContent, 10), raf: 0, written: '', running: false };
 		counters.set(el, st);
 		new MutationObserver(() => {
 			const txt = el.textContent;
 			if (txt === st.written) return; // our own frame
 			const v = parseInt(txt, 10);
-			if (Number.isNaN(v) || v === st.final) { if (!Number.isNaN(v) && st.raf) el.textContent = st.written; return; }
+			// the engine redrew the number we are already counting to: keep the frame on screen, but only while a count is really running
+			if (Number.isNaN(v) || v === st.final) { if (!Number.isNaN(v) && st.running && st.written) el.textContent = st.written; return; }
 			st.final = v;
-			if (quiet()) { cancelAnimationFrame(st.raf); st.shown = v; st.written = ''; return; }
+			if (quiet()) { cancelAnimationFrame(st.raf); st.running = false; st.shown = v; st.written = ''; return; }
 			countTo(el, st, v);
 		}).observe(el, { childList: true, characterData: true, subtree: true });
 	}
 }
 setInterval(watchCash, 1000);
 watchCash();
+// Back from another tab: browsers freeze animation frames in the background, so a count may be stuck half way. Show the real numbers.
+document.addEventListener('visibilitychange', () => {
+	if (document.hidden) return;
+	counters.forEach((st, el) => {
+		cancelAnimationFrame(st.raf); st.running = false;
+		if (!Number.isNaN(st.final)) { st.shown = st.final; st.written = String(st.final); el.textContent = st.written; el.classList.remove('cnt-up', 'cnt-dn'); }
+	});
+});

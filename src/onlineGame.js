@@ -545,6 +545,7 @@ export function startOnlineGame(room, you) {
 		meName: you ? players.find((p) => p.userId === you.userId).name : '',
 		seats: players.map((p) => ({ seat: p.seat, name: p.name })),
 		roomId: room.id,
+		key: replay ? replay.key : (room.byCode && room.code ? room.code : room.id), // what the address bar says (see gameKey in router.jsx)
 		send: (msg) => send(msg).catch(() => {}),
 		logged: getOnline().logged || 0, // lines the server has already: replaying the game must not upload them again
 	});
@@ -685,7 +686,7 @@ export function startReplayGame(data, opts = {}) {
 	const at = Math.max(0, Math.min(opts.at || 0, data.clicks.length));
 	const turns = [];
 	for (const e of data.log) if (e.turn > 0 && (!turns.length || turns[turns.length - 1].turn !== e.turn)) turns.push({ turn: e.turn, seq: e.seq });
-	replay = { id: data.room.id, room: data.room, actions: data.clicks, log: data.log, winner: data.winner, cursor: at, playing: opts.play !== false, speed: opts.speed || 1, nextAt: 0, finished: false, turns };
+	replay = { id: data.room.id, key: opts.key || data.room.id, room: data.room, actions: data.clicks, log: data.log, winner: data.winner, cursor: at, playing: opts.play !== false, speed: opts.speed || 1, nextAt: 0, finished: false, turns };
 	for (let i = 0; i < at; i++) queue.push(data.clicks[i]);
 	scaleAnimations(replay.speed);
 	startOnlineGame(data.room, null);
@@ -703,7 +704,7 @@ export function replaySeek(cursor, play) {
 	const target = Math.max(0, Math.min(cursor, replay.actions.length));
 	const now = replay.cursor - queue.length;
 	if (target <= now) { // back: a clean engine, brought to that point behind the loading screen
-		location.assign(`/replay/${replay.id}?at=${target}&play=${(play ?? replay.playing) ? 1 : 0}&speed=${replay.speed}`);
+		location.assign(`/replay/${replay.key}?at=${target}&play=${(play ?? replay.playing) ? 1 : 0}&speed=${replay.speed}`);
 		return;
 	}
 	replay.finished = false;

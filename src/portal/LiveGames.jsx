@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { navigate } from '../router.jsx';
+import { gameRef } from './format.js';
 import { useFeatures } from '../features.js';
 
 // "Live games": the online games being played right now. Anybody can watch a PUBLIC room (read only, the board
@@ -58,9 +59,9 @@ export default function LiveGames({ user }) {
 							<span className="meta">{g.turns} turns · {g.idleMs == null ? 'no move yet' : `last move ${ago(g.idleMs + drift)} ago`}</span>
 						</div>
 						<div className="row-actions">
-							{g.mine ? <button className="btn-ghost" onClick={() => navigate(`/play/${g.id}`)}>Open your game</button>
+							{g.mine ? <button className="btn-ghost" onClick={() => navigate(`/play/${gameRef(g)}`)}>Open your game</button>
 								: g.isPrivate ? <button className="btn-ghost" disabled title="Spectating is off for private rooms">Watching is off</button>
-								: <button className="btn-primary btn-sm" onClick={() => navigate(`/live/${g.id}`)}>Watch</button>}
+								: <button className="btn-primary btn-sm" onClick={() => navigate(`/live/${gameRef(g)}`)}>Watch</button>}
 						</div>
 					</div>
 				))}
