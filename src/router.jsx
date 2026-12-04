@@ -39,6 +39,7 @@ const ROUTES = [
 	[/^\/play\/?$/, 'home'],
 	[/^\/play\/online\/?$/, 'home'],
 	[/^\/play\/local\/?$/, 'local'],
+	[/^\/play\/tutorial\/?$/, 'tutorial'], // before the generic game address, which would read "tutorial" as a room code
 	[/^\/play\/([A-Za-z0-9]+)\/?$/, 'game', ['id']],
 	[/^\/join\/([A-Za-z0-9]{3,10})\/?$/, 'join', ['code']],
 	[/^\/admin\/?$/, 'admin'],
@@ -70,6 +71,7 @@ export function matchRoute(location) {
 export function gameKey(location) {
 	const r = matchRoute(location);
 	if (r.name === 'local') return 'local';
+	if (r.name === 'tutorial') return 'tutorial';
 	if (r.name === 'game' || r.name === 'watch' || r.name === 'replay') return /^\d+$/.test(r.params.id) ? r.params.id : r.params.id.toUpperCase();
 	return null;
 }
