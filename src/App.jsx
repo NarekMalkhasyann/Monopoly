@@ -83,7 +83,7 @@ export default function App() {
 	// The game already running on this page (e.g. a new local game just got its number: /play/local -> /play/12)
 	const running = getRunningKey();
 	const rkey = gameKey(location); // the game this address belongs to (a room code is compared in capitals)
-	const showGame = !!user && (route.name === 'local' && user.role !== 'not-approved' || ((route.name === 'game' || route.name === 'watch' || route.name === 'replay') && (gameLive || running === rkey)));
+	const showGame = !!user && (route.name === 'local' && user.role !== 'not-approved' || route.name === 'tutorial' && user.role !== 'not-approved' || ((route.name === 'game' || route.name === 'watch' || route.name === 'replay') && (gameLive || running === rkey)));
 	useEffect(() => { document.body.classList.toggle('in-game', showGame); }, [showGame]); // the board keeps its lighter grey; the portal pages are darker
 
 	// An online game is about to start on this page: until it does, the side panel must not show its placeholder names and $1500s.
