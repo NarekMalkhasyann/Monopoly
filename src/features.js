@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { api, getToken } from './api.js';
 
 // Site switches that admins can change (Admin > Live). Kept in one place so the menu and the Live games page agree.
-let features = { liveGames: true, tutorial: true };
+// tutorial is null until the server has answered, so the Play page never shows a button that is about to disappear
+let features = { liveGames: true, tutorial: null };
 const listeners = new Set();
 const set = (next) => { features = { ...features, ...next }; listeners.forEach((fn) => fn(features)); };
 export const refreshFeatures = () => (getToken() ? api('GET', '/features').then(set).catch(() => {}) : Promise.resolve());

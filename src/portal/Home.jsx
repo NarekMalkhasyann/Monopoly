@@ -57,14 +57,6 @@ export default function Home({ user, blocked = false }) {
 				<div className="stat-card"><h3>Total games</h3><p className="num">{counts.active + counts.finished}</p></div>
 			</section>
 
-			{!locked && (features.tutorial || user.role === 'admin') && (
-				<section className="card tut-promo">
-					<h3>{tutorialDone() ? 'How to play' : 'New to Monopoly?'}</h3>
-					<p className="muted">A 5-minute practice game against the computer teaches rolling, buying, rent, houses and jail. Nothing is saved. Available in English and Armenian.</p>
-					<button className="btn-primary" onClick={() => navigate('/play/tutorial')}>{tutorialDone() ? 'Replay tutorial' : 'Start tutorial'}</button>
-				</section>
-			)}
-
 			<h2 className="h2-sm">Start a game</h2>
 			{kicked && <p className="notice-kicked" role="alert">{kicked} <button className="link-btn" onClick={clearKicked}>Dismiss</button></p>}
 			{error && <p className="auth-error" role="alert">{error}</p>}
@@ -95,6 +87,14 @@ export default function Home({ user, blocked = false }) {
 					</form>
 				</div>
 			</section>
+
+			{!locked && features.tutorial !== null && (features.tutorial || user.role === 'admin') && (
+				<section className="card tut-promo">
+					<h3>{tutorialDone() ? 'How to play' : 'New to Monopoly?'}</h3>
+					<p className="muted">A 5-minute practice game against the computer teaches rolling, buying, rent, houses and jail. Nothing is saved. Available in English and Armenian.</p>
+					<button className="btn-primary" onClick={() => navigate('/play/tutorial')}>{tutorialDone() ? 'Replay tutorial' : 'Start tutorial'}</button>
+				</section>
+			)}
 
 			<h2 className="h2-sm">Continue playing</h2>
 			{active && active.length === 0 && <p className="muted">No unfinished games.</p>}
