@@ -1418,6 +1418,13 @@ Array.prototype.randomize = function(length) {
 // "rent", "buy", "build", "jail", "trade", "money", "mortgage", "bankrupt" (rolls, turns and landing stay hidden).
 var pendingTradeNames = null; // [offered by, offered to] while a trade offer waits for an answer
 
+// After the computer has moved, its turn stays on the board for a moment (token, dice, feed lines), then the game goes on by itself.
+// This replaces the pop-up that used to list the turn and wait for OK.
+var AI_SHOW_MS = 1800;
+function aiShow(next) {
+	setTimeout(next, AI_SHOW_MS);
+}
+
 function addAlert(alertText, kind) {
 	// Hook: the app keeps a readable log of the game (see src/session.js).
 	if (typeof window.onGameEvent === "function") window.onGameEvent(alertText);
@@ -1428,6 +1435,11 @@ function addAlert(alertText, kind) {
 
 	if (!player[turn].human) {
 		player[turn].AI.alertList += "<div>" + alertText + "</div>";
+	}
+	// The computer's turn is played out on the board instead of in a pop-up: its roll and landing show in the feed too.
+	if (!kind && player[turn] && !player[turn].human) {
+		if (/ rolled /.test(alertText)) kind = "roll";
+		else if (/ landed on /.test(alertText)) kind = "land";
 	}
 	if (!kind) return;
 
@@ -2179,7 +2191,7 @@ function gotojail() {
 	updateOwned();
 
 	if (!p.human) {
-		popup(p.AI.alertList, game.next);
+		aiShow(game.next);
 		p.AI.alertList = "";
 	}
 }
@@ -2843,7 +2855,7 @@ function land(increasedRent) {
 	updateOwned();
 
 	if (!p.human) {
-		popup(p.AI.alertList, chanceCommunityChest);
+		aiShow(chanceCommunityChest);
 		p.AI.alertList = "";
 	} else {
 		chanceCommunityChest();
@@ -2981,7 +2993,7 @@ function applyRoll() {
 				document.getElementById("landed").innerHTML = "You are in jail.";
 
 				if (!p.human) {
-					popup(p.AI.alertList, game.next);
+					aiShow(game.next);
 					p.AI.alertList = "";
 				}
 			}
