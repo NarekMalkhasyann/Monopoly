@@ -46,6 +46,12 @@ export function serverBid({ bidder, amount, remMs }) {
 }
 // A browser that joined in the middle of an auction: what the server still has left.
 export function serverSnapshot({ remMs }) { set({ startedAt: Date.now(), totalMs: Math.max(remMs, state.high ? 5000 : 20000), deadlineAt: Date.now() + remMs }); scheduleGoing(remMs); }
+// Local practice (the tutorial): there is no server, so a small simulation in src/tutorial/auction.js plays its part.
+// It gets the player's bids and says who "me" is; everything else (clock, bids, history) is drawn from this store as usual.
+let local = null;
+export const setLocalAuction = (handler) => { local = handler; };
+export const localMe = () => (local ? local.me : 0);
+export function localOpen({ index, n }) { set({ ...CLOSED, open: true, n, index, hint: '' }); }
 export const close = () => { clearInterval(retry); stopGoing(); set(CLOSED); };
 export const showHint = (hint) => set(hint ? { hint, pending: 0 } : { hint });
 
@@ -54,6 +60,7 @@ export const showHint = (hint) => set(hint ? { hint, pending: 0 } : { hint });
 export function placeBid(step) {
 	if (!state.open || document.body.classList.contains('spectating')) return; // (a replay or a spectator only watches)
 	const amount = Math.max(state.high, state.pending) + step;
+	if (local) { local.bid(amount); return; }
 	set({ pending: amount, hint: '' });
 	send({ t: 'auction-bid', n: state.n, amount }).catch(() => {});
 }

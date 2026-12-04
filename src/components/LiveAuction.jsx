@@ -1,10 +1,10 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { getLiveAuction, subscribeLiveAuction, placeBid, showHint } from '../liveAuction.js';
+import { getLiveAuction, subscribeLiveAuction, placeBid, showHint, localMe } from '../liveAuction.js';
 import { onAuctionMessage } from '../online.js';
 import { myPlayerIndex } from '../onlineGame.js';
 
 // The live auction of an online game: anyone bids at any time; the highest bid that stays on top for 5 seconds wins.
-// The server keeps the clock (see src/liveAuction.js); this only draws it. Local games keep the old turn-based pop-up.
+// The server keeps the clock (see src/liveAuction.js); this only draws it. Local games keep the old turn-based pop-up, except the tutorial, which simulates this one.
 const STEPS = [2, 10, 100];
 const DEFAULT_HINT = 'Anyone can bid at any time. A new bid restarts the 5 seconds.';
 
@@ -48,7 +48,7 @@ export default function LiveAuction() {
 	if (!la.open) return <div id="live-auction-slot" />;
 	const sq = window.square && window.square[la.index];
 	if (!sq) return null;
-	const me = window.player && window.player[myPlayerIndex()];
+	const me = window.player && window.player[myPlayerIndex() || localMe()];
 	const cash = me ? me.money : 0;
 	const watching = document.body.classList.contains('spectating'); // replay or spectator: the bids are only shown
 	const started = la.deadlineAt > 0;

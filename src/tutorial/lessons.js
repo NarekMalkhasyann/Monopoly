@@ -55,8 +55,8 @@ export const STEPS = [
 		lesson: 0, target: '#board',
 		title: { en: 'Welcome to Monopoly', hy: 'Բարի գալուստ Monopoly' },
 		text: {
-			en: 'This is the board: 40 squares in a loop. You play against the computer. Everyone starts on GO with $1,500.',
-			hy: 'Սա խաղատախտակն է՝ 40 վանդակ շրջանագծով։ Դու խաղում ես համակարգչի դեմ։ Բոլորը սկսում են «GO» վանդակից՝ $1,500-ով։',
+			en: 'This is the board: 40 squares in a loop. You play against two computer players. Everyone starts on GO with $1,500.',
+			hy: 'Սա խաղատախտակն է՝ 40 վանդակ շրջանագծով։ Դու խաղում ես երկու համակարգչային խաղացողի դեմ։ Բոլորը սկսում են «GO» վանդակից՝ $1,500-ով։',
 		},
 	},
 	{
@@ -99,7 +99,7 @@ export const STEPS = [
 	{
 		lesson: 1, target: '#nextbutton',
 		title: { en: 'End your turn', hy: 'Ավարտիր հերթդ' },
-		onEnter: (a) => { a.forceDice(1, 2); a.ctx.m1 = me().money; },
+		onEnter: (a) => { a.forceDice(1, 2); a.forceNext(2, 3); a.ctx.m1 = me().money; },
 		text: {
 			en: 'Press End turn to pass the turn to the computer.',
 			hy: 'Սեղմիր «End turn» (ավարտել հերթը)՝ հերթը համակարգչին փոխանցելու համար։',
@@ -188,7 +188,7 @@ export const STEPS = [
 	{
 		lesson: 5, target: '#nextbutton',
 		title: { en: 'End your turn', hy: 'Ավարտիր հերթդ' },
-		onEnter: (a) => a.forceDice(1, 2),
+		onEnter: (a) => { a.forceDice(1, 2); a.forceNext(2, 3); },
 		text: {
 			en: 'Press End turn. The computer plays, then it is your turn again.',
 			hy: 'Սեղմիր «End turn»։ Համակարգիչը կխաղա, հետո նորից քո հերթն է։',
@@ -222,7 +222,7 @@ export const STEPS = [
 	{
 		lesson: 5, target: '#nextbutton',
 		title: { en: 'End your turn', hy: 'Ավարտիր հերթդ' },
-		onEnter: (a) => { me().jail = false; me().jailroll = 0; me().position = 8; win.updatePosition(); a.forceDice(1, 2); },
+		onEnter: (a) => { me().jail = false; me().jailroll = 0; me().position = 8; win.updatePosition(); a.forceDice(1, 2); a.forceNext(2, 3); },
 		text: {
 			en: 'Jail lesson done: for the next lesson you are free again. Press End turn.',
 			hy: 'Բանտի դասն ավարտվեց․ հաջորդ դասի համար դու նորից ազատ ես։ Սեղմիր «End turn»։',
@@ -240,7 +240,7 @@ export const STEPS = [
 	{
 		lesson: 6, target: '#nextbutton',
 		title: { en: 'Auctions', hy: 'Աճուրդ' },
-		onEnter: (a) => { a.ctx.auctionSq = 11; a.scriptAuction(10); a.forceDice(1, 2); a.ctx.bids = 0; a.countBids(a.ctx); },
+		onEnter: (a) => { a.ctx.auctionSq = 11; a.ctx.bids = 0; a.installLocalAuction(a.ctx); a.forceDice(1, 2); },
 		text: {
 			en: 'When a player lands on a property and does not buy it, it goes to auction: everybody can bid and the highest bid wins. Roll the dice to land on a property nobody owns.',
 			hy: 'Երբ խաղացողը հայտնվում է սեփականության վրա և չի գնում այն, սեփականությունը դրվում է աճուրդի՝ բոլորը կարող են գին առաջարկել, և հաղթում է ամենաբարձր առաջարկը։ Նետիր զառերը՝ ոչ ոքի չպատկանող սեփականության վրա հայտնվելու համար։',
@@ -250,30 +250,30 @@ export const STEPS = [
 	{
 		lesson: 6, target: '#nextbutton',
 		title: { en: 'Do not buy it', hy: 'Մի գնիր' },
-		onEnter: (a) => a.forceDice(1, 2),
+		onEnter: (a) => { a.forceDice(1, 2); a.forceNext(2, 3); },
 		text: {
 			en: 'You landed on {prop} ({price}). This time do NOT press Buy. Press End turn instead: the property goes to auction.',
 			hy: 'Դու հայտնվեցիր «{prop}» վանդակի վրա ({price})։ Այս անգամ «Buy» ՄԻ սեղմիր։ Փոխարենը սեղմիր «End turn»․ սեփականությունը կդրվի աճուրդի։',
 		},
-		until: () => !!document.getElementById('auctionbid') && $visible('#popupwrap'),
+		until: () => $visible('#live-auction'),
 	},
 	{
-		lesson: 6, target: '#popup',
-		title: { en: 'Place a bid', hy: 'Առաջարկիր գին' },
+		lesson: 6, target: '.la-buttons',
+		title: { en: 'Everybody bids at once', hy: 'Բոլորը միաժամանակ են առաջարկում' },
 		text: {
-			en: 'The auction window is open. The computer bid first: ${bid}. Type a higher amount, for example ${bid2}, and press Bid.',
-			hy: 'Աճուրդի պատուհանը բացվեց։ Համակարգիչն առաջինը առաջարկեց ${bid}։ Գրիր ավելի մեծ գումար, օրինակ ${bid2}, և սեղմիր «Bid»։',
+			en: 'This is the live auction: no turns, anyone can bid at any time. {cpu} and Computer 2 bid too. Press a button to raise the highest bid by +$2, +$10 or +$100. Try it now.',
+			hy: 'Սա ուղիղ աճուրդն է՝ հերթեր չկան, ցանկացած պահի կարելի է գին առաջարկել։ {cpu}-ը և Computer 2-ը նույնպես առաջարկում են։ Սեղմիր կոճակներից մեկը՝ ամենաբարձր գինը +$2, +$10 կամ +$100-ով բարձրացնելու համար։ Փորձիր հիմա։',
 		},
 		until: (ctx) => ctx.bids >= 1,
 	},
 	{
-		lesson: 6, target: '#popup',
-		title: { en: 'Keep bidding, or stop', hy: 'Շարունակիր կամ կանգ առ' },
+		lesson: 6, target: '.la-timer',
+		title: { en: 'The clock decides', hy: 'Ժամացույցը որոշում է' },
 		text: {
-			en: 'The computer answered. The auction goes around until nobody raises. Bid again to win, or press Pass / Exit Auction to stop. The highest bidder pays the bank and gets the property. The computer stops by itself after a few bids.',
-			hy: 'Համակարգիչը պատասխանեց։ Աճուրդը շարունակվում է, մինչև ոչ ոք չբարձրացնի գինը։ Նորից առաջարկիր՝ հաղթելու համար, կամ սեղմիր «Pass» / «Exit Auction»՝ կանգնելու համար։ Ամենաբարձր առաջարկողը վճարում է բանկին և ստանում սեփականությունը։ Համակարգիչը մի քանի առաջարկից հետո ինքը կանգ կառնի։',
+			en: 'Every new bid restarts the 5-second clock. When nobody beats the highest bid for 5 seconds, it wins: that player pays the bank and gets the property. Keep bidding to win, or let it run out. The computers stop by themselves after a few bids.',
+			hy: 'Ամեն նոր առաջարկ նորից սկսում է 5 վայրկյանանոց ժամացույցը։ Երբ 5 վայրկյան ոչ ոք չի գերազանցում ամենաբարձր գինը, այն հաղթում է՝ այդ խաղացողը վճարում է բանկին և ստանում սեփականությունը։ Շարունակիր առաջարկել՝ հաղթելու համար, կամ թող ժամանակը լրանա։ Համակարգիչները մի քանի առաջարկից հետո ինքնուրույն կանգ են առնում։',
 		},
-		until: () => !document.getElementById('auctionbid') || !$visible('#popupwrap'),
+		until: () => !$visible('#live-auction'),
 	},
 	{
 		lesson: 6, target: '#moneybar',

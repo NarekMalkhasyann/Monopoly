@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { navigate } from '../router.jsx';
 import { refreshFeatures, getFeatures } from '../features.js';
 import { setTutorialMode, setRunningKey } from '../session.js';
-import { startPractice, forceDice, give, scriptAuction, scriptTrade, countBids } from './engine.js';
+import { startPractice, forceDice, forceNext, give, scriptTrade } from './engine.js';
+import { installLocalAuction } from './auction.js';
 import { STEPS, LESSONS, vars } from './lessons.js';
 import './tutorial.css';
 
@@ -52,7 +53,7 @@ export default function Tutorial({ isAdmin = false }) {
 	// what a step needs when it starts
 	useEffect(() => {
 		if (!ready.current) return;
-		if (step.onEnter) step.onEnter({ forceDice, give, scriptAuction, scriptTrade, countBids, ctx: ctx.current });
+		if (step.onEnter) step.onEnter({ forceDice, forceNext, give, scriptTrade, installLocalAuction, ctx: ctx.current });
 	}, [i, ready.current]);
 
 	// follow the target, and move on when the step's goal is reached
