@@ -23,6 +23,50 @@ function installDice() {
 	g.scriptedDice = true;
 }
 
+// Local-game pop-ups that would be native browser dialogs (the engine's "AI passed", "are you sure?") go to the board feed / are accepted.
+function quietDialogs() {
+	win.alert = (m) => { if (win.addAlert) win.addAlert(String(m), 'auction'); };
+	win.confirm = () => true;
+}
+
+// The computer's bidding for the auction lesson: first bid $20, then +$10, at most `max` bids, never above the price.
+export function scriptAuction(max = 10) {
+	let n = 0;
+	win.player[2].AI.bid = (prop, current) => {
+		const cap = win.square[prop].price;
+		const bid = current === 0 ? 20 : current + 10;
+		if (n >= max || bid > cap) return -1;
+		n++;
+		return bid;
+	};
+}
+
+// The computer's answer in the trade lesson: accepts when it gets at least what it gives (cash + property prices), otherwise declines.
+export function scriptTrade() {
+	win.player[2].AI.acceptTrade = (t) => {
+		let value = t.getMoney();
+		for (let i = 0; i < 40; i++) value += t.getProperty(i) * win.square[i].price;
+		return value >= 0;
+	};
+}
+
+// Counts the bids the player makes in the auction window (ctx.bids); the engine keeps the auction state private.
+export function countBids(ctx) {
+	const g = win.game;
+	if (g.bidsCounted) return;
+	g.bidsCounted = true;
+	const real = g.auctionBid;
+	g.auctionBid = function (bid) {
+		const input = document.getElementById('bid');
+		const typed = bid || (input ? parseInt(input.value, 10) : NaN);
+		const highest = parseInt((document.getElementById('highestbid') || {}).textContent, 10) || 0;
+		const mine = g.getCurrentBidder() === 1;
+		const result = real.apply(this, arguments);
+		if (mine && typed > highest) ctx.bids = (ctx.bids || 0) + 1;
+		return result;
+	};
+}
+
 export const forceDice = (a, b) => { forced = [a, b]; };
 
 // Make `who` the owner of square `index`, drawn the way a purchase is (no money changes hands).
@@ -43,5 +87,8 @@ export function startPractice() {
 	set('player2name', 'Computer'); set('player2ai', '1'); set('player2color', 'Blue');
 	win.seededRandom = () => 0;
 	try { win.setup(); } finally { delete win.seededRandom; }
+	win.player[2].name = 'Computer'; // the engine gave it an "AI Test" name
+	if (win.updateMoney) win.updateMoney();
 	installDice();
+	quietDialogs();
 }

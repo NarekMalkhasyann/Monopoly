@@ -12,6 +12,7 @@ const win = window;
 const me = () => win.player[1];
 
 // the engine has finished moving the tokens
+const $visible = (sel) => { const e = document.querySelector(sel); return !!e && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden'; };
 const idle = () => !win.$ || win.$(':animated').length === 0;
 
 export const LESSONS = [
@@ -21,6 +22,8 @@ export const LESSONS = [
 	{ en: 'Rent: you pay', hy: 'Վարձավճար՝ դու ես վճարում' },
 	{ en: 'Building houses', hy: 'Տների կառուցում' },
 	{ en: 'Jail', hy: 'Բանտ' },
+	{ en: 'Auctions', hy: 'Աճուրդ' },
+	{ en: 'Trading', hy: 'Փոխանակում' },
 ];
 
 // values the texts can use
@@ -37,6 +40,12 @@ export function vars(ctx) {
 		a: sq(1).name,
 		b: sq(3).name,
 		c: sq(6).name,
+		bid: (document.getElementById('highestbid') || {}).textContent || '0',
+		bid2: (parseInt((document.getElementById('highestbid') || {}).textContent, 10) || 0) + 10,
+		tprop: sq(ctx.tx).name,
+		tprice: sq(ctx.tx).price,
+		toffer: (sq(ctx.tx).price || 0) + 20,
+		winner: sq(ctx.auctionSq).owner && win.player[sq(ctx.auctionSq).owner] ? win.player[sq(ctx.auctionSq).owner].name : '',
 	};
 }
 
@@ -197,8 +206,8 @@ export const STEPS = [
 		title: { en: 'Roll the dice', hy: 'Նետիր զառերը' },
 		onEnter: (a) => { me().position = 28; win.updatePosition(); a.forceDice(1, 1); },
 		text: {
-			en: 'You are on square 28. Roll: a double (1 and 1) takes you to the Go to Jail square.',
-			hy: 'Դու 28-րդ վանդակում ես։ Նետիր զառերը․ զույգ (1 և 1) նշանակում է, որ կհայտնվես «Go to Jail» վանդակում։',
+			en: 'You are on square 28. Roll: a double (1 and 1) takes you to the Go to Jail square. Press OK on the pop-up.',
+			hy: 'Դու 28-րդ վանդակում ես։ Նետիր զառերը․ զույգ (1 և 1) նշանակում է, որ կհայտնվես «Go to Jail» վանդակում։ Երբ հայտնվի ծանուցումը, սեղմիր «OK»։',
 		},
 		until: () => me().jail === true,
 	},
@@ -211,11 +220,140 @@ export const STEPS = [
 		},
 	},
 	{
-		lesson: 5, target: null, last: true,
+		lesson: 5, target: '#nextbutton',
+		title: { en: 'End your turn', hy: 'Ավարտիր հերթդ' },
+		onEnter: (a) => { me().jail = false; me().jailroll = 0; me().position = 8; win.updatePosition(); a.forceDice(1, 2); },
+		text: {
+			en: 'Jail lesson done: for the next lesson you are free again. Press End turn.',
+			hy: 'Բանտի դասն ավարտվեց․ հաջորդ դասի համար դու նորից ազատ ես։ Սեղմիր «End turn»։',
+		},
+		until: () => win.turn === 2,
+	},
+	{
+		lesson: 5, target: '#moneybar',
+		title: { en: 'The computer plays', hy: 'Խաղում է համակարգիչը' },
+		text: { en: 'Wait for the computer. Its moves show on the board.', hy: 'Սպասիր համակարգչին։ Նրա քայլերը երևում են տախտակի վրա։' },
+		until: () => win.turn === 1 && idle(),
+	},
+
+	// ---- 7. auctions ----
+	{
+		lesson: 6, target: '#nextbutton',
+		title: { en: 'Auctions', hy: 'Աճուրդ' },
+		onEnter: (a) => { a.ctx.auctionSq = 11; a.scriptAuction(10); a.forceDice(1, 2); a.ctx.bids = 0; a.countBids(a.ctx); },
+		text: {
+			en: 'When a player lands on a property and does not buy it, it goes to auction: everybody can bid and the highest bid wins. Roll the dice to land on a property nobody owns.',
+			hy: 'Երբ խաղացողը հայտնվում է սեփականության վրա և չի գնում այն, սեփականությունը դրվում է աճուրդի՝ բոլորը կարող են գին առաջարկել, և հաղթում է ամենաբարձր առաջարկը։ Նետիր զառերը՝ ոչ ոքի չպատկանող սեփականության վրա հայտնվելու համար։',
+		},
+		until: () => me().position === 11 && idle(),
+	},
+	{
+		lesson: 6, target: '#nextbutton',
+		title: { en: 'Do not buy it', hy: 'Մի գնիր' },
+		onEnter: (a) => a.forceDice(1, 2),
+		text: {
+			en: 'You landed on {prop} ({price}). This time do NOT press Buy. Press End turn instead: the property goes to auction.',
+			hy: 'Դու հայտնվեցիր «{prop}» վանդակի վրա ({price})։ Այս անգամ «Buy» ՄԻ սեղմիր։ Փոխարենը սեղմիր «End turn»․ սեփականությունը կդրվի աճուրդի։',
+		},
+		until: () => !!document.getElementById('auctionbid') && $visible('#popupwrap'),
+	},
+	{
+		lesson: 6, target: '#popup',
+		title: { en: 'Place a bid', hy: 'Առաջարկիր գին' },
+		text: {
+			en: 'The auction window is open. The computer bid first: ${bid}. Type a higher amount, for example ${bid2}, and press Bid.',
+			hy: 'Աճուրդի պատուհանը բացվեց։ Համակարգիչն առաջինը առաջարկեց ${bid}։ Գրիր ավելի մեծ գումար, օրինակ ${bid2}, և սեղմիր «Bid»։',
+		},
+		until: (ctx) => ctx.bids >= 1,
+	},
+	{
+		lesson: 6, target: '#popup',
+		title: { en: 'Keep bidding, or stop', hy: 'Շարունակիր կամ կանգ առ' },
+		text: {
+			en: 'The computer answered. The auction goes around until nobody raises. Bid again to win, or press Pass / Exit Auction to stop. The highest bidder pays the bank and gets the property. The computer stops by itself after a few bids.',
+			hy: 'Համակարգիչը պատասխանեց։ Աճուրդը շարունակվում է, մինչև ոչ ոք չբարձրացնի գինը։ Նորից առաջարկիր՝ հաղթելու համար, կամ սեղմիր «Pass» / «Exit Auction»՝ կանգնելու համար։ Ամենաբարձր առաջարկողը վճարում է բանկին և ստանում սեփականությունը։ Համակարգիչը մի քանի առաջարկից հետո ինքը կանգ կառնի։',
+		},
+		until: () => !document.getElementById('auctionbid') || !$visible('#popupwrap'),
+	},
+	{
+		lesson: 6, target: '#moneybar',
+		title: { en: 'Auction finished', hy: 'Աճուրդը ավարտվեց' },
+		text: {
+			en: '{prop} now belongs to {winner}. If nobody bids, the property stays with the bank and can be bought later.',
+			hy: '«{prop}»-ը հիմա պատկանում է՝ {winner}։ Եթե ոչ ոք գին չառաջարկի, սեփականությունը մնում է բանկին և հետո կարելի է գնել։',
+		},
+	},
+
+	{
+		lesson: 6, target: '#moneybar',
+		title: { en: 'The computer plays', hy: 'Խաղում է համակարգիչը' },
+		text: { en: 'The turn passes to the computer. Wait for it to finish; then the trading lesson starts.', hy: 'Հերթը անցնում է համակարգչին։ Սպասիր, մինչև նա ավարտի․ հետո կսկսվի փոխանակման դասը։' },
+		until: () => win.turn === 1 && idle(),
+	},
+
+	// ---- 8. trading ----
+	{
+		lesson: 7, target: '#board',
+		title: { en: 'Trading', hy: 'Փոխանակում' },
+		onEnter: (a) => {
+			let tx = -1;
+			for (let i = 0; i < 40; i++) if (win.square[i].owner === 2 && win.square[i].price > 0) { tx = i; break; }
+			if (tx < 0) { tx = 13; a.give(tx, 2); }
+			a.ctx.tx = tx;
+			a.scriptTrade();
+		},
+		text: {
+			en: 'Players can trade property and cash with each other. {cpu} owns {tprop} (${tprice}). You will buy it from them.',
+			hy: 'Խաղացողները կարող են սեփականություն և գումար փոխանակել։ «{tprop}»-ը (${tprice}) պատկանում է {cpu}-ին։ Դու այն կգնես նրանից։',
+		},
+	},
+	{
+		lesson: 7, target: '#trade-menu-item',
+		title: { en: 'Open Trade', hy: 'Բացիր Trade-ը' },
+		text: { en: 'Open the Trade tab.', hy: 'Բացիր «Trade» (փոխանակում) բաժինը։' },
+		until: () => $visible('#trade'),
+	},
+	{
+		lesson: 7, target: '#trade-rightp-property',
+		title: { en: 'Choose what you want', hy: 'Ընտրիր, թե ինչ ես ուզում' },
+		text: {
+			en: 'This column is what the computer gives. Tick {tprop}.',
+			hy: 'Այս սյունակում այն է, ինչ տալիս է համակարգիչը։ Նշիր «{tprop}»-ը։',
+		},
+		until: (ctx) => { const c = document.getElementById('traderightcheckbox' + ctx.tx); return !!c && c.checked; },
+	},
+	{
+		lesson: 7, target: '#trade-leftp-money',
+		title: { en: 'Offer cash', hy: 'Առաջարկիր գումար' },
+		text: {
+			en: 'Your column is what you give. Type ${toffer} in your Cash field: a little more than the price, so the computer agrees.',
+			hy: 'Քո սյունակում այն է, ինչ դու ես տալիս։ «Cash» դաշտում գրիր ${toffer}՝ գնից մի փոքր ավելի, որպեսզի համակարգիչը համաձայնի։',
+		},
+		until: (ctx) => (parseInt((document.getElementById('trade-leftp-money') || {}).value, 10) || 0) >= (win.square[ctx.tx].price || 0) + 1,
+	},
+	{
+		lesson: 7, target: '#proposetradebutton',
+		title: { en: 'Propose the trade', hy: 'Առաջարկիր փոխանակումը' },
+		text: {
+			en: 'Press Propose trade. The computer decides: it can accept, decline or make a counter-offer.',
+			hy: 'Սեղմիր «Propose trade»։ Համակարգիչը որոշում է՝ կարող է ընդունել, մերժել կամ հակաառաջարկ անել։',
+		},
+		until: (ctx) => win.square[ctx.tx].owner === 1,
+	},
+	{
+		lesson: 7, target: '#pmoney',
+		title: { en: 'Trade done', hy: 'Փոխանակումը կայացավ' },
+		text: {
+			en: '{tprop} is yours now. A trade only happens when both sides agree. You can also trade properties for properties, and answer offers from other players.',
+			hy: '«{tprop}»-ը հիմա քոնն է։ Փոխանակումը կայանում է միայն երբ երկու կողմերը համաձայն են։ Կարելի է նաև սեփականությունը սեփականության հետ փոխանակել և պատասխանել այլ խաղացողների առաջարկներին։',
+		},
+	},
+	{
+		lesson: 7, target: null, last: true,
 		title: { en: 'Well done!', hy: 'Շնորհավոր։' },
 		text: {
-			en: 'You know the basics: rolling, buying, rent, houses and jail. More lessons (auctions, trading, mortgages, cards) are coming soon.',
-			hy: 'Դու գիտես հիմունքները՝ զառերի նետում, գնում, վարձավճար, տներ և բանտ։ Շուտով կավելանան նոր դասեր՝ աճուրդ, փոխանակում, գրավ և քարտեր։',
+			en: 'You know the basics: rolling, buying, rent, houses, jail, auctions and trading. More lessons (mortgages, cards, bankruptcy) are coming soon.',
+			hy: 'Դու գիտես հիմունքները՝ զառերի նետում, գնում, վարձավճար, տներ, բանտ, աճուրդ և փոխանակում։ Շուտով կավելանան նոր դասեր՝ գրավ, քարտեր և սնանկացում։',
 		},
 	},
 ];
