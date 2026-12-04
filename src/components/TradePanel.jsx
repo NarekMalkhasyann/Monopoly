@@ -89,8 +89,7 @@ function decorate() {
 	// recipient on the left, the one who is reading it can be on either side.
 	const nameOf = (k) => { const el = document.getElementById('trade-' + k + 'p-name'); return el ? (el.querySelector('select') ? el.querySelector('select').options[el.querySelector('select').selectedIndex]?.textContent : el.textContent) : ''; };
 	const meP = win.player && myPlayerIndex() > 0 ? win.player[myPlayerIndex()] : null;
-	let meSide = 'left'; // a draft is always written from my side (left); local games too
-	if (!select && !meP) meSide = 'right'; // local game: unchanged
+	let meSide = 'left'; // a draft is always written from my side (left); local games too (left = the player whose turn it is)
 	if (!select && meP) meSide = nameOf('left') === meP.name ? 'left' : nameOf('right') === meP.name ? 'right' : null;
 	const otherSide = meSide === 'left' ? 'right' : 'left';
 	const tl = document.getElementById('trade-leftp-title');

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { navigate } from '../router.jsx';
 import { refreshFeatures, getFeatures } from '../features.js';
 import { setTutorialMode, setRunningKey } from '../session.js';
-import { startPractice, forceDice, give } from './engine.js';
+import { startPractice, forceDice, give, scriptAuction, scriptTrade, countBids } from './engine.js';
 import { STEPS, LESSONS, vars } from './lessons.js';
 import './tutorial.css';
 
@@ -52,7 +52,7 @@ export default function Tutorial({ isAdmin = false }) {
 	// what a step needs when it starts
 	useEffect(() => {
 		if (!ready.current) return;
-		if (step.onEnter) step.onEnter({ forceDice, give, ctx: ctx.current });
+		if (step.onEnter) step.onEnter({ forceDice, give, scriptAuction, scriptTrade, countBids, ctx: ctx.current });
 	}, [i, ready.current]);
 
 	// follow the target, and move on when the step's goal is reached
@@ -69,7 +69,7 @@ export default function Tutorial({ isAdmin = false }) {
 			tick((n) => n + 1);
 			if (step.until && ready.current) {
 				let done = false;
-				try { done = !!step.until(); } catch { done = false; }
+				try { done = !!step.until(ctx.current); } catch { done = false; }
 				ok = done ? ok + 1 : 0;
 				if (ok >= 3 && i < STEPS.length - 1) { ok = 0; setI((n) => n + 1); }
 			}
