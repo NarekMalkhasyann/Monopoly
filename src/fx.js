@@ -57,6 +57,7 @@ function floatText(el, text, neg) {
 	e.className = 'fx-fly' + (neg ? ' neg' : '');
 	e.textContent = text;
 	e.style.left = c.x + 'px'; e.style.top = c.y + 'px';
+	e.dataset.t = Date.now();
 	fxLayer().appendChild(e);
 	e.animate([
 		{ transform: 'translate(-50%,-50%) scale(.6)', opacity: 0 },
@@ -72,6 +73,7 @@ function coins(fromEl, toEl) {
 		const c = document.createElement('div');
 		c.className = 'fx-coin';
 		c.style.left = a.x + 'px'; c.style.top = a.y + 'px';
+		c.dataset.t = Date.now();
 		fxLayer().appendChild(c);
 		c.animate([
 			{ transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },
@@ -211,9 +213,23 @@ function watchCash() {
 }
 setInterval(watchCash, 1000);
 watchCash();
+
+// Safety net for phones: when a browser drops or freezes animations (tab in the background, page restored from the
+// back/forward cache, low-power mode) the 'finished' callback may never come, and a coin or "+$" label would stay on the board.
+// Flying pieces live at most ~3 s, so older ones are removed; after coming back from the background all of them go.
+const FLY_MAX = 4000;
+function sweepFx(all) {
+	const layer = document.getElementById('fx-layer');
+	if (!layer) return;
+	const now = Date.now();
+	layer.querySelectorAll('.fx-fly, .fx-coin').forEach((e) => { if (all || now - Number(e.dataset.t || 0) > FLY_MAX) e.remove(); });
+}
+setInterval(sweepFx, 2000);
+window.addEventListener('pageshow', (e) => { if (e.persisted) sweepFx(true); });
 // Back from another tab: browsers freeze animation frames in the background, so a count may be stuck half way. Show the real numbers.
 document.addEventListener('visibilitychange', () => {
 	if (document.hidden) return;
+	sweepFx(true);
 	counters.forEach((st, el) => {
 		cancelAnimationFrame(st.raf); st.running = false;
 		if (!Number.isNaN(st.final)) { st.shown = st.final; st.written = String(st.final); el.textContent = st.written; el.classList.remove('cnt-up', 'cnt-dn'); }

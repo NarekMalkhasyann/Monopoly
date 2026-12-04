@@ -861,4 +861,4 @@ body.trade-bystander #trade { display: none !important; } /* an offer between tw
 	.replay-top .rb-label { min-width: 0; }
 	.replay-top .rb-speed button { padding: 6px 8px; }
 }
-.tut-promo { margin-bottom: 16px; }
+.tut-promo { margin-top: 20px; margin-bottom: 16px; }

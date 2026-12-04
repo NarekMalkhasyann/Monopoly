@@ -217,6 +217,9 @@ export function resumeGame(game) {
 	if (!snap) throw new Error('This game has no saved position yet.');
 	gameId = game.id;
 	runningKey = String(game.id);
+	// App.jsx hides the side panel while "an online game is loading" (body.online-route). A resumed local game is loaded now,
+	// and nothing re-renders the page to lift that, so lift it here.
+	document.body.classList.remove('online-route');
 	seats = game.players.map((p) => ({ seat: p.seat, name: p.name }));
 	turnNo = Math.max((snap.turnNo || 1) - 1, 0); // play() below starts this turn again and counts it
 	eliminated = snap.eliminated || [];

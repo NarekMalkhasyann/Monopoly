@@ -2153,6 +2153,8 @@ td.statscellname[title="Mortgaged"]::after {
 	#control #alert div.ev::before { content: var(--icon); width: auto; height: auto; margin: 0; border-radius: 0; background: none; display: grid; place-items: center; font-size: 16px; transform: none; }
 	#control #alert div.ev:last-child { color: #fff; background: #ffffff17; }
 	#control #alert { height: 156px; }
+	#control #alert div.ev-roll { --ev: #94a3b8; --icon: "🎲"; }
+	#control #alert div.ev-land { --ev: #4ea1ff; --icon: "📍"; }
 	#control #alert div.ev-rent { --ev: #ff5c5c; --icon: "💸"; }
 	#control #alert div.ev-buy { --ev: #acfa00; --icon: "🏷️"; }
 	#control #alert div.ev-build { --ev: #4ea1ff; --icon: "🏠"; }

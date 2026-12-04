@@ -103,8 +103,8 @@ export const STEPS = [
 		lesson: 2, target: '#moneybar',
 		title: { en: 'The computer plays', hy: 'Խաղում է համակարգիչը' },
 		text: {
-			en: 'Now {cpu} rolls. Watch: it will land on YOUR property and has to pay you rent. Press OK on the pop-up when it appears.',
-			hy: 'Հիմա զառեր է նետում {cpu}-ը։ Դիտիր․ նա կհայտնվի ՔՈ սեփականության վրա և քեզ վարձավճար կվճարի։ Երբ հայտնվի ծանուցումը, սեղմիր «OK»։',
+			en: 'Now {cpu} rolls. Watch: it will land on YOUR property and has to pay you rent.',
+			hy: 'Հիմա զառեր է նետում {cpu}-ը։ Դիտիր․ նա կհայտնվի ՔՈ սեփականության վրա և քեզ վարձավճար կվճարի։',
 		},
 		until: () => win.turn === 1 && idle(),
 	},
@@ -189,7 +189,7 @@ export const STEPS = [
 	{
 		lesson: 5, target: '#moneybar',
 		title: { en: 'The computer plays', hy: 'Խաղում է համակարգիչը' },
-		text: { en: 'Wait for the computer to finish its turn. Press OK on its pop-up.', hy: 'Սպասիր, մինչև համակարգիչն ավարտի իր հերթը։ Սեղմիր «OK» ծանուցման վրա։' },
+		text: { en: 'Wait for the computer to finish its turn. Its moves show on the board.', hy: 'Սպասիր, մինչև համակարգիչն ավարտի իր հերթը։ Նրա քայլերը երևում են տախտակի վրա։' },
 		until: () => win.turn === 1 && idle(),
 	},
 	{
